@@ -1,0 +1,8 @@
+{
+  "name": "Remix GFI India Smart Protein Tracker",
+  "description": "Market intelligence workbench for collecting, verifying, and analysing India\u0027s smart protein product launches across meat, seafood, eggs, and dairy alternatives.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,179 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Team member profile and RBAC role for GFI India researchers and lead analysts.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["lead_analyst", "researcher"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "SkuRecord": {
+      "title": "SkuRecord",
+      "description": "GFI India Smart Protein Products and Launches Tracker SKU record covering identity, pricing, storage, ingredients, company roles, distribution, and verification evidence.",
+      "type": "object",
+      "properties": {
+        "brand": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "productName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "variant": { "type": "string", "maxLength": 120 },
+        "segment": { "type": "string", "enum": ["meat", "seafood", "eggs", "dairy"] },
+        "animalProductReplicated": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "productFormat": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "inclusionCriterionStatus": {
+          "type": "string",
+          "enum": ["qualifying_substitute", "broader_plant_protein", "excluded_non_substitute"]
+        },
+        "inclusionBasis": { "type": "string", "maxLength": 800 },
+        "mrpInr": { "type": "number" },
+        "sellingPriceInr": { "type": "number" },
+        "unitQuantity": { "type": "number" },
+        "packCount": { "type": "integer" },
+        "totalQuantity": { "type": "number" },
+        "quantityUnit": { "type": "string", "enum": ["g", "ml"] },
+        "standardizedPricePerUnit": { "type": "number" },
+        "priceBasis": { "type": "string", "enum": ["per_kg", "per_L"] },
+        "storageCondition": { "type": "string", "enum": ["ambient", "refrigerated", "frozen"] },
+        "consumptionFormat": { "type": "string", "enum": ["ready_to_cook", "ready_to_eat", "ready_to_drink"] },
+        "shelfLifeOriginal": { "type": "string", "maxLength": 120 },
+        "shelfLifeDays": { "type": "number" },
+        "fullIngredients": { "type": "string", "maxLength": 4000 },
+        "mainProteinSources": { "type": "array" },
+        "ingredientCount": { "type": "integer" },
+        "nutritionBasis": { "type": "string", "enum": ["per_100g", "per_100ml", "per_serving", "not_disclosed"] },
+        "energyKcal": { "type": "number" },
+        "proteinGrams": { "type": "number" },
+        "fatGrams": { "type": "number" },
+        "carbsGrams": { "type": "number" },
+        "sodiumMg": { "type": "number" },
+        "positioningSummary": { "type": "string", "maxLength": 1000 },
+        "claims": { "type": "array" },
+        "manufacturedBy": { "type": "string", "maxLength": 200 },
+        "packagedBy": { "type": "string", "maxLength": 200 },
+        "marketedBy": { "type": "string", "maxLength": 200 },
+        "distributedBy": { "type": "string", "maxLength": 200 },
+        "manufacturingType": { "type": "string", "maxLength": 120 },
+        "channels": { "type": "array" },
+        "retailers": { "type": "array" },
+        "deliveryChecks": { "type": "array" },
+        "launchYear": { "type": "integer" },
+        "changeType": { "type": "string", "enum": ["new_addition", "updated_product", "confirmed_withdrawal"] },
+        "verificationStatus": {
+          "type": "string",
+          "enum": ["verified_available", "needs_review", "broader_candidate", "confirmed_withdrawn"]
+        },
+        "withdrawalReason": { "type": "string", "maxLength": 500 },
+        "productPageUrl": { "type": "string", "maxLength": 500 },
+        "otherSourceUrls": { "type": "array" },
+        "labelImageUrl": { "type": "string", "maxLength": 500 },
+        "rawOcrText": { "type": "string", "maxLength": 4000 },
+        "uncertainFields": { "type": "array" },
+        "dateChecked": { "type": "string", "maxLength": 32 },
+        "updateCutoffDate": { "type": "string", "maxLength": 32 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "verificationChecks": { "type": "object" },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "verifiedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "brand",
+        "productName",
+        "variant",
+        "segment",
+        "animalProductReplicated",
+        "productFormat",
+        "inclusionCriterionStatus",
+        "inclusionBasis",
+        "mrpInr",
+        "unitQuantity",
+        "packCount",
+        "totalQuantity",
+        "quantityUnit",
+        "standardizedPricePerUnit",
+        "priceBasis",
+        "storageCondition",
+        "consumptionFormat",
+        "shelfLifeOriginal",
+        "fullIngredients",
+        "mainProteinSources",
+        "ingredientCount",
+        "nutritionBasis",
+        "positioningSummary",
+        "claims",
+        "manufacturedBy",
+        "packagedBy",
+        "marketedBy",
+        "distributedBy",
+        "manufacturingType",
+        "channels",
+        "retailers",
+        "deliveryChecks",
+        "launchYear",
+        "changeType",
+        "verificationStatus",
+        "productPageUrl",
+        "otherSourceUrls",
+        "uncertainFields",
+        "dateChecked",
+        "updateCutoffDate",
+        "notes",
+        "verificationChecks",
+        "createdBy",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SkuAuditLog": {
+      "title": "SkuAuditLog",
+      "description": "Immutable append-only audit log entry for a SKU record.",
+      "type": "object",
+      "properties": {
+        "skuId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "actorRole": { "type": "string", "enum": ["lead_analyst", "researcher"] },
+        "action": { "type": "string", "maxLength": 64 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["skuId", "actorUid", "actorName", "actorRole", "action", "summary", "timestamp"]
+    },
+    "SeedSentinel": {
+      "title": "SeedSentinel",
+      "description": "One-time guarded seed marker document.",
+      "type": "object",
+      "properties": {
+        "seeded": { "type": "boolean" },
+        "seededBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "seededAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["seeded", "seededBy", "seededAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Team member profiles and RBAC role assignments."
+    },
+    "/skus/{skuId}": {
+      "schema": { "$ref": "#/entities/SkuRecord" },
+      "description": "Primary Smart Protein SKU tracker collection."
+    },
+    "/skus/{skuId}/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/SkuAuditLog" },
+      "description": "Immutable audit trail for each SKU."
+    },
+    "/meta/{docId}": {
+      "schema": { "$ref": "#/entities/SeedSentinel" },
+      "description": "Metadata and guarded seed sentinel document."
+    }
+  }
+}

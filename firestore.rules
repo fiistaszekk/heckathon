@@ -1,0 +1,304 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isVerifiedEmail() && request.auth.uid == uid;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedEmail() && request.auth.token.email == 'purnima4.lakkoju@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedEmail() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'lead_analyst'
+      );
+    }
+
+    function isTeamMember() {
+      return isBootstrappedAdmin() || (
+        isVerifiedEmail() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['lead_analyst', 'researcher']
+      );
+    }
+
+    function isOptionalNumber(val) {
+      return val == null || val is number;
+    }
+
+    function isOptionalString(val, maxLen) {
+      return val == null || (val is string && val.size() <= maxLen);
+    }
+
+    function isBoundedStringArray(arr, maxItems) {
+      return arr is list && arr.size() <= maxItems && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 120));
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.role in ['lead_analyst', 'researcher']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDeliveryChecksList(arr) {
+      return arr is list && arr.size() <= 20 && (
+        arr.size() == 0 || (
+          arr[0] is map &&
+          arr[0].keys().hasAll(['id', 'platform', 'cityOrPin', 'dateChecked', 'outcome']) &&
+          arr[0].platform is string && arr[0].platform.size() <= 100 &&
+          arr[0].cityOrPin is string && arr[0].cityOrPin.size() <= 100 &&
+          arr[0].outcome in ['available', 'out_of_stock', 'unserviceable']
+        )
+      );
+    }
+
+    function isValidVerificationChecks(obj) {
+      return obj is map
+        && obj.keys().hasAll(['pricingAndPackVerified', 'ingredientsAndClaimsVerified', 'deliveryCheckoutVerified'])
+        && obj.keys().hasOnly(['pricingAndPackVerified', 'ingredientsAndClaimsVerified', 'deliveryCheckoutVerified'])
+        && obj.pricingAndPackVerified is bool
+        && obj.ingredientsAndClaimsVerified is bool
+        && obj.deliveryCheckoutVerified is bool;
+    }
+
+    function isValidSku(data) {
+      return data.keys().hasAll([
+          'brand', 'productName', 'variant', 'segment', 'animalProductReplicated', 'productFormat',
+          'inclusionCriterionStatus', 'inclusionBasis', 'mrpInr', 'sellingPriceInr',
+          'unitQuantity', 'packCount', 'totalQuantity', 'quantityUnit', 'standardizedPricePerUnit', 'priceBasis',
+          'storageCondition', 'consumptionFormat', 'shelfLifeOriginal', 'shelfLifeDays',
+          'fullIngredients', 'mainProteinSources', 'ingredientCount', 'nutritionBasis',
+          'energyKcal', 'proteinGrams', 'fatGrams', 'carbsGrams', 'sodiumMg',
+          'positioningSummary', 'claims',
+          'manufacturedBy', 'packagedBy', 'marketedBy', 'distributedBy', 'manufacturingType',
+          'channels', 'retailers', 'deliveryChecks', 'launchYear', 'changeType', 'verificationStatus',
+          'productPageUrl', 'otherSourceUrls', 'uncertainFields', 'dateChecked', 'updateCutoffDate', 'notes',
+          'verificationChecks', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'brand', 'productName', 'variant', 'segment', 'animalProductReplicated', 'productFormat',
+          'inclusionCriterionStatus', 'inclusionBasis', 'mrpInr', 'sellingPriceInr',
+          'unitQuantity', 'packCount', 'totalQuantity', 'quantityUnit', 'standardizedPricePerUnit', 'priceBasis',
+          'storageCondition', 'consumptionFormat', 'shelfLifeOriginal', 'shelfLifeDays',
+          'fullIngredients', 'mainProteinSources', 'ingredientCount', 'nutritionBasis',
+          'energyKcal', 'proteinGrams', 'fatGrams', 'carbsGrams', 'sodiumMg',
+          'positioningSummary', 'claims',
+          'manufacturedBy', 'packagedBy', 'marketedBy', 'distributedBy', 'manufacturingType',
+          'channels', 'retailers', 'deliveryChecks', 'launchYear', 'changeType', 'verificationStatus', 'withdrawalReason',
+          'productPageUrl', 'otherSourceUrls', 'labelImageUrl', 'rawOcrText', 'uncertainFields', 'dateChecked', 'updateCutoffDate', 'notes',
+          'verificationChecks', 'createdBy', 'updatedBy', 'verifiedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.brand is string && data.brand.size() >= 1 && data.brand.size() <= 120
+        && data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 200
+        && data.variant is string && data.variant.size() <= 120
+        && data.segment in ['meat', 'seafood', 'eggs', 'dairy']
+        && data.animalProductReplicated is string && data.animalProductReplicated.size() >= 1 && data.animalProductReplicated.size() <= 80
+        && data.productFormat is string && data.productFormat.size() >= 1 && data.productFormat.size() <= 100
+        && data.inclusionCriterionStatus in ['qualifying_substitute', 'broader_plant_protein', 'excluded_non_substitute']
+        && data.inclusionBasis is string && data.inclusionBasis.size() <= 800
+        && data.mrpInr is number && data.mrpInr >= 0
+        && isOptionalNumber(data.sellingPriceInr)
+        && data.unitQuantity is number && data.unitQuantity >= 0
+        && data.packCount is number && data.packCount >= 1
+        && data.totalQuantity is number && data.totalQuantity >= 0
+        && data.quantityUnit in ['g', 'ml']
+        && data.standardizedPricePerUnit is number && data.standardizedPricePerUnit >= 0
+        && data.priceBasis in ['per_kg', 'per_L']
+        && data.storageCondition in ['ambient', 'refrigerated', 'frozen']
+        && data.consumptionFormat in ['ready_to_cook', 'ready_to_eat', 'ready_to_drink']
+        && data.shelfLifeOriginal is string && data.shelfLifeOriginal.size() <= 120
+        && isOptionalNumber(data.shelfLifeDays)
+        && data.fullIngredients is string && data.fullIngredients.size() <= 4000
+        && isBoundedStringArray(data.mainProteinSources, 15)
+        && data.ingredientCount is number && data.ingredientCount >= 0
+        && data.nutritionBasis in ['per_100g', 'per_100ml', 'per_serving', 'not_disclosed']
+        && isOptionalNumber(data.energyKcal)
+        && isOptionalNumber(data.proteinGrams)
+        && isOptionalNumber(data.fatGrams)
+        && isOptionalNumber(data.carbsGrams)
+        && isOptionalNumber(data.sodiumMg)
+        && data.positioningSummary is string && data.positioningSummary.size() <= 1000
+        && isBoundedStringArray(data.claims, 25)
+        && data.manufacturedBy is string && data.manufacturedBy.size() <= 200
+        && data.packagedBy is string && data.packagedBy.size() <= 200
+        && data.marketedBy is string && data.marketedBy.size() <= 200
+        && data.distributedBy is string && data.distributedBy.size() <= 200
+        && data.manufacturingType is string && data.manufacturingType.size() <= 120
+        && isBoundedStringArray(data.channels, 15)
+        && isBoundedStringArray(data.retailers, 25)
+        && isValidDeliveryChecksList(data.deliveryChecks)
+        && data.launchYear is number && data.launchYear >= 2015 && data.launchYear <= 2035
+        && data.changeType in ['new_addition', 'updated_product', 'confirmed_withdrawal']
+        && data.verificationStatus in ['verified_available', 'needs_review', 'broader_candidate', 'confirmed_withdrawn']
+        && isOptionalString(data.get('withdrawalReason', null), 500)
+        && data.productPageUrl is string && data.productPageUrl.size() <= 500
+        && isBoundedStringArray(data.otherSourceUrls, 10)
+        && isOptionalString(data.get('labelImageUrl', null), 500)
+        && isOptionalString(data.get('rawOcrText', null), 4000)
+        && isBoundedStringArray(data.uncertainFields, 25)
+        && data.dateChecked is string && data.dateChecked.size() <= 32
+        && data.updateCutoffDate is string && data.updateCutoffDate.size() <= 32
+        && data.notes is string && data.notes.size() <= 2000
+        && isValidVerificationChecks(data.verificationChecks)
+        && isValidId(data.createdBy)
+        && isValidId(data.updatedBy)
+        && isOptionalString(data.get('verifiedBy', null), 128)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['skuId', 'actorUid', 'actorName', 'actorRole', 'action', 'summary', 'timestamp'])
+        && data.keys().hasOnly(['skuId', 'actorUid', 'actorName', 'actorRole', 'action', 'summary', 'timestamp'])
+        && isValidId(data.skuId)
+        && isValidId(data.actorUid)
+        && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 120
+        && data.actorRole in ['lead_analyst', 'researcher']
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 64
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 500
+        && data.timestamp is timestamp;
+    }
+
+    // --- /users/{userId} ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin() && resource.data.role in ['lead_analyst', 'researcher'];
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUser(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isBootstrappedAdmin() || incoming().role == 'researcher');
+      allow update: if isVerifiedEmail()
+        && isValidId(userId)
+        && isValidUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isOwner(userId) &&
+            incoming().role == existing().role &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin();
+    }
+
+    // --- /skus/{skuId} ---
+    match /skus/{skuId} {
+      allow get: if isTeamMember() && isValidId(skuId);
+      allow list: if isTeamMember() && resource.data.verificationStatus in ['verified_available', 'needs_review', 'broader_candidate', 'confirmed_withdrawn'];
+      allow create: if isTeamMember()
+        && isValidId(skuId)
+        && isValidSku(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().updatedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          incoming().verificationStatus in ['needs_review', 'broader_candidate']
+        );
+      allow update: if isTeamMember()
+        && isValidId(skuId)
+        && isValidSku(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().verificationStatus != 'confirmed_withdrawn' &&
+            incoming().verificationStatus in ['needs_review', 'broader_candidate'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'brand', 'productName', 'variant', 'segment', 'animalProductReplicated', 'productFormat',
+              'inclusionCriterionStatus', 'inclusionBasis', 'mrpInr', 'sellingPriceInr',
+              'unitQuantity', 'packCount', 'totalQuantity', 'quantityUnit', 'standardizedPricePerUnit', 'priceBasis',
+              'storageCondition', 'consumptionFormat', 'shelfLifeOriginal', 'shelfLifeDays',
+              'fullIngredients', 'mainProteinSources', 'ingredientCount', 'nutritionBasis',
+              'energyKcal', 'proteinGrams', 'fatGrams', 'carbsGrams', 'sodiumMg',
+              'positioningSummary', 'claims',
+              'manufacturedBy', 'packagedBy', 'marketedBy', 'distributedBy', 'manufacturingType',
+              'channels', 'retailers', 'deliveryChecks', 'launchYear', 'changeType', 'verificationStatus',
+              'productPageUrl', 'otherSourceUrls', 'labelImageUrl', 'rawOcrText', 'uncertainFields', 'dateChecked', 'updateCutoffDate', 'notes',
+              'verificationChecks', 'updatedBy', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(skuId);
+
+      // --- /skus/{skuId}/auditLogs/{logId} ---
+      match /auditLogs/{logId} {
+        allow get: if isTeamMember()
+          && isValidId(skuId)
+          && isValidId(logId)
+          && exists(/databases/$(database)/documents/skus/$(skuId));
+        allow list: if isTeamMember()
+          && isValidId(skuId)
+          && exists(/databases/$(database)/documents/skus/$(skuId))
+          && resource.data.skuId == skuId;
+        allow create: if isTeamMember()
+          && isValidId(skuId)
+          && isValidId(logId)
+          && exists(/databases/$(database)/documents/skus/$(skuId))
+          && isValidAuditLog(incoming())
+          && incoming().skuId == skuId
+          && incoming().actorUid == request.auth.uid
+          && incoming().timestamp == request.time;
+        allow update, delete: if false;
+      }
+    }
+
+    // --- /meta/{docId} ---
+    match /meta/{docId} {
+      allow get: if isTeamMember() && isValidId(docId);
+      allow list: if false;
+      allow create, update: if isAdmin()
+        && isValidId(docId)
+        && incoming().keys().hasAll(['seeded', 'seededBy', 'seededAt'])
+        && incoming().keys().hasOnly(['seeded', 'seededBy', 'seededAt'])
+        && incoming().seeded is bool
+        && incoming().seededBy == request.auth.uid
+        && incoming().seededAt == request.time;
+      allow delete: if false;
+    }
+  }
+}
